@@ -9,7 +9,7 @@ EventHive provides endpoints for user authentication, event creation and ownersh
 ## Links
 
 - **Live Deployment URL:** `https://event-hive-assignment2.vercel.app/`
-- **Video url:** `https://<your-video-link>`
+- **Video url:** `https://drive.google.com/file/d/11BrisQ85h6HzYw8m7WrPENWDen50Pl9A/view?usp=drive_link or https://drive.google.com/file/d/1zVLhx4O2RX3_bgnI-yY_uZJi9U5ahZ-k/view?usp=drive_link`
 
 ## Tech Stack
 
