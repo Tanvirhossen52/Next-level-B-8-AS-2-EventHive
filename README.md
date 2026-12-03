@@ -44,6 +44,19 @@ EventHive provides endpoints for user authentication, event creation and ownersh
 ├── tsconfig.json
 └── vercel.json
 
+ 
+## endpoint path 
+
+1.POST /api/v1/auth/signup
+2.POST /api/v1/auth/login
+3.POST /api/v1/events
+4.GET /api/v1/events 
+5.GET /api/v1/events/:id
+6.PATCH /api/v1/events/:id
+7.DELETE /api/v1/events/:id
+8.POST /api/v1/bookings
+9.GET /api/v1/bookings
+10.PATCH /api/v1/bookings/:id/cancel
 
 ## env file
 
