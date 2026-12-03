@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import sendResponse from "../utils/sendResponse";
 
-const globalErrorHandle = (
+const globalErrorHandler = (
   err: any,
   _req: Request,
   res: Response,
@@ -31,4 +31,4 @@ const globalErrorHandle = (
   });
 };
 
-export default globalErrorHandle;
+export default globalErrorHandler;
