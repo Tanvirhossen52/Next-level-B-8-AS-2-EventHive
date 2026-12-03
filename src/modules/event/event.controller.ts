@@ -1,9 +1,9 @@
-import AppError from "../../middleware/error.middleware";
+
 import sendResponse from "../../utils/sendResponse";
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { eventService } from "./event.service";
 
-const createEvent = async (req: Request, res: Response) => {
+const createEvent = async (req: Request, res: Response,next:NextFunction) => {
   try {
     const result = await eventService.createEventIntoDB(req.body, req.user?.id);
 
@@ -14,21 +14,11 @@ const createEvent = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    if (error instanceof AppError) {
-      return res.status(error.statuscode).json({
-        message: error.message,
-      });
-    }
-    sendResponse(res, {
-      statuscode: 400,
-      success: false,
-      message: "validation failure",
-      error: error,
-    });
+    return next(error)
   }
 };
 
-const getAllevents = async (req: Request, res: Response) => {
+const getAllevents = async (req: Request, res: Response,next:NextFunction) => {
   try {
     const result = await eventService.getAllEventsIntoDB();
 
@@ -39,16 +29,11 @@ const getAllevents = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statuscode: 400,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+   return next(error)
   }
 };
 
-const getSingleEvents=async(req: Request, res: Response)=>{
+const getSingleEvents=async(req: Request, res: Response,next:NextFunction)=>{
 
 try {
     const { id } = req.params;
@@ -56,27 +41,16 @@ try {
      sendResponse(res, {
       statuscode: 200,
       success: true,
-      message: "Events retrieved successfully",
+      message: "Event retrieved successfully",
       data: result,
     });
     
 } catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
-   }
-    sendResponse(res, {
-      statuscode: 400,
-      success: false,
-      message: error.message,
-      error: error,
-    });
+  return next(error)
   }
 }
 
-const updateEvents=async(req: Request, res: Response)=>{
+const updateEvents=async(req: Request, res: Response,next:NextFunction)=>{
 
   try {
     const {id} =req.params
@@ -86,28 +60,17 @@ const updateEvents=async(req: Request, res: Response)=>{
      sendResponse(res, {
       statuscode: 200,
       success: true,
-      message: "Events retrieved successfully",
+      message: "Event updated successfully",
       data: result,
     });
     
   } catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
-   }
-    sendResponse(res, {
-      statuscode: 400,
-      success: false,
-      message: "validation failure ",
-      error: error,
-    });
+   return next(error)
   }
 
 }
 
-const deleteEvents=async(req: Request, res: Response)=>{
+const deleteEvents=async(req: Request, res: Response,next:NextFunction)=>{
 try {
    const {id} =req.params
    const reqOrganizerId =req.user?.id
@@ -120,18 +83,7 @@ try {
     });
   
 }  catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
-   }
-    sendResponse(res, {
-      statuscode: 500,
-      success: false,
-      message: "server error",
-      error: error,
-    });
+   return next(error)
   }
 
 }

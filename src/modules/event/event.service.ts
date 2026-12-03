@@ -1,13 +1,32 @@
-import { loadEnvFile } from "node:process";
 import { pool } from "../../config/db";
 import AppError from "../../middleware/error.middleware";
 import type { Ievent, IUpdateUserPayload } from "./event.interface";
 
-
-
 const createEventIntoDB = async (payload: Ievent, organizer_id: number) => {
   const { title, description, category, date, location, total_seats, price } =
     payload;
+  if (
+    !title ||
+    !date ||
+    !location ||
+    total_seats === undefined ||
+    total_seats === null ||
+    price === undefined ||
+    price === null
+  ) {
+    throw new AppError(
+      "title, date, location, total_seats, and price are required",
+      400,
+    );
+  }
+  if (Number(total_seats) <= 0) {
+    throw new AppError("total_seats must be greater than 0", 400);
+  }
+
+  if (Number(price) < 0) {
+    throw new AppError("price cannot be negative", 400);
+  }
+
   const result = await pool.query(
     `
     INSERT INTO events(title,description,category,date,location,total_seats,available_seats,price,organizer_id)
@@ -28,10 +47,21 @@ const createEventIntoDB = async (payload: Ievent, organizer_id: number) => {
   return result.rows[0];
 };
 
-const getAllEventsIntoDB = async () => {
-  const result = await pool.query(`
-                SELECT * FROM events
-                `);
+const getAllEventsIntoDB = async (search?: string) => {
+  const term = search?.trim();
+  const params: string[] = [];
+  let whereClause = "";
+
+  if (term) {
+    params.push(`%${term}%`);
+    whereClause = `WHERE title ILIKE $1 OR location ILIKE $1 OR category ILIKE $1`;
+  }
+
+  const  result  = await pool.query(
+    `SELECT * FROM events ${whereClause} ORDER BY id ASC;`,
+    params,
+  );
+
   return result.rows;
 };
 
@@ -70,12 +100,19 @@ const updateEventIntoDB = async (
   const { title, description, category, date, location, total_seats, price } =
     payload;
 
-    const verfyFeild = [title, description, category, date, location, total_seats, price].every((v)=>v===undefined)
-    if (verfyFeild) {
-        throw new AppError("empty body ", 400);
-      
-    }
-    const eventResult = await pool.query(
+  const verfyFeild = [
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    price,
+  ].every((v) => v === undefined);
+  if (verfyFeild) {
+    throw new AppError("empty body ", 400);
+  }
+  const eventResult = await pool.query(
     `
             SELECT * FROM events
             WHERE id = $1
@@ -90,9 +127,9 @@ const updateEventIntoDB = async (
   if (eventResult.rows[0].organizer_id !== reqOrganizer_id) {
     throw new AppError("not the owner", 403);
   }
-let newAvailableSeats =null
+  let newAvailableSeats = null;
 
-   if (total_seats !== undefined) {
+  if (total_seats !== undefined) {
     const soldResult = await pool.query(
       `
       SELECT COALESCE(SUM(tickets_booked), 0) AS sold
@@ -111,7 +148,6 @@ let newAvailableSeats =null
 
     newAvailableSeats = availableSeats;
   }
-
 
   const result = await pool.query(
     `
@@ -146,43 +182,42 @@ let newAvailableSeats =null
 
   return result.rows[0];
 };
-const deleteEventIntoDB=async(reqOrganizerId:number,eventId:string)=>{
-console.log(eventId);
+const deleteEventIntoDB = async (reqOrganizerId: number, eventId: string) => {
+  console.log(eventId);
 
-   const eventResult = await pool.query(
-    `SELECT * FROM events WHERE id = $1`,
-    [eventId]
-    );
-  
+  const eventResult = await pool.query(`SELECT * FROM events WHERE id = $1`, [
+    eventId,
+  ]);
+
   if (eventResult.rows.length === 0) {
-    throw new AppError("not found",404)
-      
+    throw new AppError("not found", 404);
   }
 
-
-  
-  const event =eventResult.rows[0]
+  const event = eventResult.rows[0];
   if (event.organizer_id !== reqOrganizerId) {
-      throw new AppError("not the owner",403)
-      
+    throw new AppError("not the owner", 403);
   }
-  const bookingCheck =await pool.query(`
+  const bookingCheck = await pool.query(
+    `
     SELECT COUNT(*) FROM bookings WHERE event_id =$1 AND status = 'confirmed'
 
-    `,[eventId]);
-if (Number(bookingCheck.rows[0].count) > 0) {
-
-    throw new AppError("event has confirmed bookings",400)
-  
-}
-  const result = await pool.query(`
+    `,
+    [eventId],
+  );
+  if (Number(bookingCheck.rows[0].count) > 0) {
+    throw new AppError("event has confirmed bookings", 400);
+  }
+  const result = await pool.query(
+    `
     DELETE FROM events
     WHERE id =$1
     RETURNING *;
-    `,[eventId])
+    `,
+    [eventId],
+  );
 
-    return result
-}
+  return result;
+};
 
 export const eventService = {
   createEventIntoDB,

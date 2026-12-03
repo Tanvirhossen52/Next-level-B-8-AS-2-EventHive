@@ -9,17 +9,32 @@ import  AppError  from "../../middleware/error.middleware";
 
 const  createUserIntoDB = async(payload:Iuser)=>{
      const {name,email,password,role} = payload;
-
+if (!name || !email || !password) {
+    throw new AppError("Name, email, and password are required", 400);
+  }
      const hashPassword = await bcrypt.hash(password,10)
-      const result = await pool.query(`
-    INSERT INTO users(name,email,password,role)
-    VALUES ($1,$2,$3,COALESCE($4, 'attendee')) RETURNING *
-    `,[name,email,hashPassword,role??null])
-     delete result.rows[0].password
-    return result.rows[0]
+          const normalizedRole = role ?? "attendee";
+           if (!["attendee", "organizer"].includes(normalizedRole)) {
+     throw new AppError("Invalid role. Must be attendee or organizer",400);
+}
+
+     const result = await pool.query(
+  /*sql*/`
+    INSERT INTO users (name, email, password, role)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, email, role, created_at, updated_at
+  `,
+  [name, email, hashPassword, normalizedRole]
+);
+
+return result.rows[0];
  }
 
  const userLoginIntoDB=async (email:string,password:string) => {
+
+     if (!email || !password) {
+    throw new AppError("email, and password are required", 400);
+  }
     const exsitsUser = await pool.query(`
          SELECT * FROM users
             WHERE email = $1 
