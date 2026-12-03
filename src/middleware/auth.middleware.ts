@@ -19,7 +19,7 @@ const auth = (...roles: any) => {
         : headerAuth.trim();
 
       if (!token) {
-        sendResponse(res, {
+       return sendResponse(res, {
           statuscode: 401,
           success: false,
           message: "missing/invalid token",
@@ -37,7 +37,7 @@ const auth = (...roles: any) => {
         [decoded.id],
       );
       if (user.rowCount === 0) {
-        sendResponse(res, {
+       return  sendResponse(res, {
           statuscode: 401,
           success: false,
           message: "missing/invalid token",
@@ -45,10 +45,10 @@ const auth = (...roles: any) => {
       }
 
       if (roles.length && !roles.includes(user.rows[0].role)) {
-        sendResponse(res, {
-          statuscode: 401,
+      return  sendResponse(res, {
+          statuscode: 403,
           success: false,
-          message: "missing/invalid token",
+          message: "Forbidden",
         });
       }
 
