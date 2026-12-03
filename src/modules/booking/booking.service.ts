@@ -5,9 +5,11 @@ import type { Ibookings } from "./booking.interface";
 const ticketsBookedIntoDB = async (payload: Ibookings, userId: number) => {
   const { event_id, tickets_booked } = payload;
 
-  if (!event_id || !tickets_booked || !(tickets_booked >= 0)) {
-    throw new AppError("event_id and tickets_booked required", 400);
+    if (!event_id || !tickets_booked || Number(tickets_booked) <= 0) {
+    throw new AppError("event_id and positive tickets_booked are required", 400);
   }
+
+
   const eventResult = await pool.query(
     `
             SELECT * FROM events
@@ -107,26 +109,36 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
     WHERE id =$1
     `,[booking.event_id])
 const event =eventResult.rows[0]
-console.log(event);
 
     if (!event) {
 
-       throw new AppError("Not Found", 400);
+       throw new AppError("Not Found", 404);
     }
   if (new Date(event.date) <= new Date()) {
     throw new AppError("event already passed", 400);
   }
 
-  const updateBookingResult = await pool.query(`
-    UPDATE bookings 
-    SET status ='cancelled',
-        updated_at = NOW()
-    WHERE id =$1 RETURNING *
+const updateBookingResult = await pool.query(
+    `
+      UPDATE bookings
+      SET status = 'cancelled',
+          updated_at = NOW()
+      WHERE id = $1
+      RETURNING *;
+    `,
+    [bookingId],
+  );
 
-    
-    `,[bookingId])
+  await pool.query(
+    `
+      UPDATE events
+      SET available_seats = available_seats + $1
+      WHERE id = $2
+    `,
+    [booking.tickets_booked,booking.event_id],
+  );
 
-   return  updateBookingResult.rows[0]
+  return updateBookingResult.rows[0];
 
 };
 

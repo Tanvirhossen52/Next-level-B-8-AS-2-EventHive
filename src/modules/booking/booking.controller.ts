@@ -1,12 +1,11 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import sendResponse from "../../utils/sendResponse";
-import AppError from "../../middleware/error.middleware";
 import { bookingService } from "./booking.service";
 
-const ticketsBooked =async(req: Request, res: Response)=>{
+const ticketsBooked =async(req: Request, res: Response ,next:NextFunction)=>{
     try {
      const userID =req.user?.id 
- const result=await bookingService.ticketsBookedIntoDB(req.body,userID)
+      const result=await bookingService.ticketsBookedIntoDB(req.body,userID)
      sendResponse(res, {
       statuscode: 201,
       success: true,
@@ -15,25 +14,18 @@ const ticketsBooked =async(req: Request, res: Response)=>{
    })
       
     } catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
+   
+    return next(error)
    }
-    sendResponse(res, {
-      statuscode: 400,
-      success: false,
-      message: "validation failure ",
-      error: error,
-    });
-  }
+    
+    
+  
 }
 
 
 
 
-const getBooking =async(req: Request, res: Response)=>{
+const getBooking =async(req: Request, res: Response,next:NextFunction)=>{
  try {
    const result=await bookingService.getBookingIntoDB(req.user?.id)
      sendResponse(res, {
@@ -43,22 +35,11 @@ const getBooking =async(req: Request, res: Response)=>{
       data: result,
    })
  } catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
-   }
-    sendResponse(res, {
-      statuscode: 500,
-      success: false,
-      message: "internal server error",
-      error: error,
-    });
+   return next(error)
   }
 
 }
-const cancelBooking =async(req: Request, res: Response)=>{
+const cancelBooking =async(req: Request, res: Response,next:NextFunction)=>{
 try {
   const {id} = req.params
   const userId = req.user?.id
@@ -71,18 +52,7 @@ try {
       data: result,
    })
  } catch (error: any) {
-   if (error instanceof AppError) {
-    return res.status(error.statuscode).json({
-        message:error.message
-    })
-    
-   }
-    sendResponse(res, {
-      statuscode: 500,
-      success: false,
-      message: "internal server error",
-      error: error,
-    });
+   return next(error)
   }
 
 }
