@@ -1,12 +1,34 @@
- import  { type Express, type NextFunction, type Request, type Response } from 'express';
- 
- const globalErrorHandle=(err:any, req:Request, res:Response, next:NextFunction) => {
-  console.error(err.stack); // Log the error
+import type { NextFunction, Request, Response } from "express";
+import sendResponse from "../utils/sendResponse";
 
-  res.status(400).json({
+const globalErrorHandle = (
+  err: any,
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+) => {
+  const isJwtError =
+    err?.name === "JsonWebTokenError" || err?.name === "TokenExpiredError";
+
+  const statuscode =
+    err?.code === "23505"
+      ? 409
+      : isJwtError
+      ? 401
+      : err?.statuscode || 500;
+
+  const message =
+    err?.code === "23505"
+      ? "Email already registered"
+      : isJwtError
+      ? "Invalid or expired token"
+      : err?.message || "Internal Server Error";
+
+  return sendResponse(res, {
+    statuscode,
     success: false,
-    message: err.message || "Internal Server Error",
+    message,
   });
-}
+};
 
-export default globalErrorHandle
+export default globalErrorHandle;
